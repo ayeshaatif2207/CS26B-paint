@@ -7,6 +7,11 @@ struct Picture {
     int H;
 };
 
+void set_pixel(Picture& img, int x, int y, int r, int g, int b);
+void fill_picture(Picture& img, int r, int g, int b);
+void dot(Picture& img, int x, int y, int size, int r, int g, int b);
+void line(Picture& img, int x1, int y1, int x2, int y2, int size, int r, int g, int b);
+
 // Required function names (students choose parameters)
 /*
 

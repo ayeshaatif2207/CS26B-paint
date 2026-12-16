@@ -1,78 +1,64 @@
 #include "picture.h"
 #include "helper.h"
-#include <iostream>
 using namespace std;
 
-Picture img; // You can load any bmp image into this Picture struct and display() will show it in a window.
+Picture canvas;
 
-int main() {
-    img.W = 400;
-    img.H = 300;
+int color_r = 0;
+int color_g = 0;
+int color_b = 0;
+int brush_size = 5;
+bool dragging = false;
+int last_x = 0;
+int last_y = 0;
 
-    int y = 0;
-    while (y < img.H) {
-        int x = 0;
-        while (x < img.W) {
-            img.pic[y][x][0] = 30;
-            img.pic[y][x][1] = 120;
-            img.pic[y][x][2] = 220;
-            x++;
+void start_tool(int x, int y) {
+    dragging = true;
+    last_x = x;
+    last_y = y;
+    dot(canvas, x, y, brush_size, color_r, color_g, color_b);
+}
+
+void handle_keys() {
+    if (is_key_pressed('C')) {
+        fill_picture(canvas, 255, 255, 255);
+    }
+}
+
+void handle_mouse() {
+    Position mouse = get_mouse_pos();
+    int x = mouse.x;
+    int y = mouse.y;
+    bool inside = x >= 0 && x < canvas.W && y >= 0 && y < canvas.H;
+
+    if (is_mouse_left_pressed()) {
+        if (inside) {
+            start_tool(x, y);
         }
-        y++;
+
+        return;
     }
 
-    cout << "Hold left mouse: paint | Click: print position | Q: quit\n";
+    if (dragging && is_mouse_left_down()) {
+        line(canvas, last_x, last_y, x, y, brush_size, color_r, color_g, color_b);
+        last_x = x;
+        last_y = y;
+    }
 
-    while (display(img, 60)) {
-        // is_key_pressed: true only ONCE per key press
-        if (is_key_pressed('Q')) {
-            close_display();   // display() returns false next time, so the loop ends
-        }
+    if (dragging && !is_mouse_left_down()) {
+        dragging = false;
+    }
+}
 
-        // is_mouse_left_pressed: true only in the one frame the button goes down
-        if (is_mouse_left_pressed()) {
-            Position pos = get_mouse_pos();
-            cout << "Clicked at " << pos.x << ", " << pos.y
-                << " after " << get_time() << " seconds\n";
-        }
+int main() {
+    canvas.W = 800;
+    canvas.H = 500;
+    fill_picture(canvas, 255, 255, 255);
 
-        // is_mouse_left_down: true in EVERY frame while the button is held
-        if (is_mouse_left_down()) {
-            Position pos = get_mouse_pos();
-
-            // 5x5 patch (25 pixels around cursor), clamped to image bounds
-            int dy = -2;
-            while (dy <= 2) {
-                int dx = -2;
-                while (dx <= 2) {
-                    int px = pos.x + dx;
-                    int py = pos.y + dy;
-                    if (px >= 0 && px < img.W && py >= 0 && py < img.H) {
-                        img.pic[py][px][0] = 255;
-                        img.pic[py][px][1] = 255;
-                        img.pic[py][px][2] = 0;
-                    }
-                    dx++;
-                }
-                dy++;
-            }
-        }
+    while (display(canvas, 60)) {
+        handle_keys();
+        handle_mouse();
     }
 
     return 0;
 }
-
-
-/*
-Build and run on Windows (in the w64devkit terminal that comes with the raylib installer):
-g++ paint.cpp helper.cpp -o paint_app.exe -IC:/raylib/raylib/src -LC:/raylib/raylib/src -lraylib -lopengl32 -lgdi32 -lwinmm
-./paint_app.exe
-
-Build and run on macOS:
-g++ -std=c++17 paint.cpp helper.cpp -o paint_app -I$(brew --prefix)/include -L$(brew --prefix)/lib -lraylib
-./paint_app
-
-Build and run on Linux:
-g++ -std=c++17 -O2 paint.cpp helper.cpp -o paint_app -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
-./paint_app
-*/
