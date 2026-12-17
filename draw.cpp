@@ -21,6 +21,18 @@ void fill_picture(Picture& img, int r, int g, int b) {
     }
 }
 
+void copy_picture(Picture& from, Picture& to) {
+    to.W = from.W;
+    to.H = from.H;
+    for (int y = 0; y < from.H; y++) {
+        for (int x = 0; x < from.W; x++) {
+            to.pic[y][x][0] = from.pic[y][x][0];
+            to.pic[y][x][1] = from.pic[y][x][1];
+            to.pic[y][x][2] = from.pic[y][x][2];
+        }
+    }
+}
+
 void dot(Picture& img, int x, int y, int size, int r, int g, int b) {
     if (size <= 1) {
         set_pixel(img, x, y, r, g, b);

@@ -9,8 +9,11 @@ struct Picture {
 
 void set_pixel(Picture& img, int x, int y, int r, int g, int b);
 void fill_picture(Picture& img, int r, int g, int b);
+void copy_picture(Picture& from, Picture& to);
 void dot(Picture& img, int x, int y, int size, int r, int g, int b);
 void line(Picture& img, int x1, int y1, int x2, int y2, int size, int r, int g, int b);
+bool load_bmp(Picture& img, const char filename[], int max_w, int max_h, int& file_w, int& file_h);
+bool save_bmp(Picture& img, const char filename[]);
 
 // Required function names (students choose parameters)
 /*
