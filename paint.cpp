@@ -1,23 +1,39 @@
 #include "picture.h"
 #include "helper.h"
+#include <cmath>
 #include <iostream>
 using namespace std;
 
 const int MAX_W = 1000;
 const int MAX_H = 1000;
 
+const int PEN = 0;
+const int ERASER = 1;
+const int LINE = 2;
+const int RECT = 3;
+const int CIRCLE = 4;
+const int TOOL_COUNT = 5;
+
 Picture canvas;
 
+int tool = PEN;
 int color_r = 0;
 int color_g = 0;
 int color_b = 0;
 int brush_size = 5;
+bool filled = false;
 bool dragging = false;
+int start_x = 0;
+int start_y = 0;
 int last_x = 0;
 int last_y = 0;
 
 void set_message(const char words[]) {
     cout << words << endl;
+}
+
+bool is_shape_tool(int t) {
+    return t == LINE || t == RECT || t == CIRCLE;
 }
 
 void open_file() {
@@ -40,24 +56,59 @@ void save_file() {
     }
 }
 
+void draw_tool_shape(Picture& img, int x1, int y1, int x2, int y2) {
+    if (tool == LINE) {
+        line(img, x1, y1, x2, y2, brush_size, color_r, color_g, color_b);
+    } else if (tool == RECT) {
+        rectangle(img, x1, y1, x2, y2, brush_size, filled, color_r, color_g, color_b);
+    } else if (tool == CIRCLE) {
+        int radius = (int)(sqrt((double)(x2 - x1) * (x2 - x1) + (double)(y2 - y1) * (y2 - y1)) + 0.5);
+        circle(img, x1, y1, radius, brush_size, filled, color_r, color_g, color_b);
+    }
+}
+
 void start_tool(int x, int y) {
     dragging = true;
+    start_x = x;
+    start_y = y;
     last_x = x;
     last_y = y;
-    dot(canvas, x, y, brush_size, color_r, color_g, color_b);
+    if (tool == PEN) {
+        dot(canvas, x, y, brush_size, color_r, color_g, color_b);
+    }
+
+    if (tool == ERASER) {
+        dot(canvas, x, y, brush_size, 255, 255, 255);
+    }
+}
+
+void finish_tool(int x, int y) {
+    dragging = false;
+    if (is_shape_tool(tool)) {
+        draw_tool_shape(canvas, start_x, start_y, x, y);
+    }
 }
 
 void handle_keys() {
-    if (is_key_pressed('C')) {
-        fill_picture(canvas, 255, 255, 255);
-    }
-
-    if (is_key_pressed('L')) {
+    if (is_key_pressed(256)) {
+        dragging = false;
+    } else if (dragging) {
+        return;
+    } else if (is_key_pressed('L')) {
         open_file();
+    } else if (is_key_pressed('S')) {
+        save_file();
+    } else if (is_key_pressed('C')) {
+        fill_picture(canvas, 255, 255, 255);
+        set_message("CLEARED");
+    } else if (is_key_pressed('F')) {
+        filled = !filled;
     }
 
-    if (is_key_pressed('S')) {
-        save_file();
+    for (int i = 0; i < TOOL_COUNT; i++) {
+        if (is_key_pressed('1' + i) && !dragging) {
+            tool = i;
+        }
     }
 }
 
@@ -76,13 +127,20 @@ void handle_mouse() {
     }
 
     if (dragging && is_mouse_left_down()) {
-        line(canvas, last_x, last_y, x, y, brush_size, color_r, color_g, color_b);
+        if (tool == PEN) {
+            line(canvas, last_x, last_y, x, y, brush_size, color_r, color_g, color_b);
+        }
+
+        if (tool == ERASER) {
+            line(canvas, last_x, last_y, x, y, brush_size, 255, 255, 255);
+        }
+
         last_x = x;
         last_y = y;
     }
 
     if (dragging && !is_mouse_left_down()) {
-        dragging = false;
+        finish_tool(x, y);
     }
 }
 
