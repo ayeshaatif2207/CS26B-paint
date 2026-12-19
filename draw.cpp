@@ -3,6 +3,8 @@
 #include <cstdlib>
 using namespace std;
 
+const double PI = 3.14159265358979;
+
 void set_pixel(Picture& img, int x, int y, int r, int g, int b) {
     if (x >= 0 && x < img.W && y >= 0 && y < img.H) {
         img.pic[y][x][0] = r;
@@ -181,6 +183,162 @@ void circle(Picture& img, int cx, int cy, int radius, int size, bool filled, int
                     set_pixel(img, x, y, r, g, b);
                 }
             }
+        }
+    }
+}
+
+void triangle(Picture& img, int x1, int y1, int x2, int y2, int x3, int y3, int size, bool filled, int r, int g, int b) {
+    if (!filled) {
+        line(img, x1, y1, x2, y2, size, r, g, b);
+        line(img, x2, y2, x3, y3, size, r, g, b);
+        line(img, x3, y3, x1, y1, size, r, g, b);
+        return;
+    }
+
+    int left = x1;
+    int right = x1;
+
+    int top = y1;
+    int bottom = y1;
+    if (x2 < left) {
+        left = x2;
+    }
+
+    if (x3 < left) {
+        left = x3;
+    }
+
+    if (x2 > right) {
+        right = x2;
+    }
+
+    if (x3 > right) {
+        right = x3;
+    }
+
+    if (y2 < top) {
+        top = y2;
+    }
+
+    if (y3 < top) {
+        top = y3;
+    }
+
+    if (y2 > bottom) {
+        bottom = y2;
+    }
+
+    if (y3 > bottom) {
+        bottom = y3;
+    }
+
+    if (left < 0) {
+        left = 0;
+    }
+
+    if (top < 0) {
+        top = 0;
+    }
+
+    if (right > img.W - 1) {
+        right = img.W - 1;
+    }
+
+    if (bottom > img.H - 1) {
+        bottom = img.H - 1;
+    }
+
+    for (int y = top; y <= bottom; y++) {
+        for (int x = left; x <= right; x++) {
+            int side1 = (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1);
+            int side2 = (x3 - x2) * (y - y2) - (y3 - y2) * (x - x2);
+            int side3 = (x1 - x3) * (y - y3) - (y1 - y3) * (x - x3);
+
+            bool all_positive = side1 >= 0 && side2 >= 0 && side3 >= 0;
+            bool all_negative = side1 <= 0 && side2 <= 0 && side3 <= 0;
+
+            if (all_positive || all_negative) {
+                set_pixel(img, x, y, r, g, b);
+            }
+        }
+    }
+}
+
+void arc(Picture& img, int x1, int y1, int x2, int y2, int size, bool filled, int r, int g, int b) {
+    double cx = (x1 + x2) / 2.0;
+    double cy = (y1 + y2) / 2.0;
+    double radius = sqrt((double)(x2 - x1) * (x2 - x1) + (double)(y2 - y1) * (y2 - y1)) / 2.0;
+    if (radius < 1) {
+        dot(img, x1, y1, size, r, g, b);
+
+        return;
+    }
+
+    double start = atan2(y1 - cy, x1 - cx);
+
+    if (filled) {
+        double middle_x = cos(start + PI / 2);
+        double middle_y = sin(start + PI / 2);
+        int top = (int)(cy - radius) - 1;
+        int bottom = (int)(cy + radius) + 1;
+        int left = (int)(cx - radius) - 1;
+
+        int right = (int)(cx + radius) + 1;
+
+        for (int y = top; y <= bottom; y++) {
+            for (int x = left; x <= right; x++) {
+                double dx = x - cx;
+                double dy = y - cy;
+
+                bool inside_circle = dx * dx + dy * dy <= radius * radius;
+                bool right_side = dx * middle_x + dy * middle_y >= 0;
+                if (inside_circle && right_side) {
+                    set_pixel(img, x, y, r, g, b);
+                }
+            }
+        }
+
+        return;
+    }
+
+    int steps = (int)(radius * 2) + 8;
+    int old_x = x1;
+    int old_y = y1;
+    for (int i = 1; i <= steps; i++) {
+        double angle = start + PI * i / steps;
+        int new_x = (int)floor(cx + radius * cos(angle) + 0.5);
+        int new_y = (int)floor(cy + radius * sin(angle) + 0.5);
+        line(img, old_x, old_y, new_x, new_y, size, r, g, b);
+        old_x = new_x;
+        old_y = new_y;
+    }
+}
+
+void shape(Picture& img, int cx, int cy, int x2, int y2, int sides, int size, bool filled, int r, int g, int b) {
+    if (sides < 3) {
+        sides = 3;
+    }
+
+    if (sides > 12) {
+        sides = 12;
+    }
+
+    double radius = sqrt((double)(x2 - cx) * (x2 - cx) + (double)(y2 - cy) * (y2 - cy));
+    double start = atan2(y2 - cy, x2 - cx);
+    int corner_x[13];
+
+    int corner_y[13];
+    for (int i = 0; i <= sides; i++) {
+        double angle = start + 2 * PI * i / sides;
+        corner_x[i] = (int)floor(cx + radius * cos(angle) + 0.5);
+        corner_y[i] = (int)floor(cy + radius * sin(angle) + 0.5);
+    }
+
+    for (int i = 0; i < sides; i++) {
+        if (filled) {
+            triangle(img, cx, cy, corner_x[i], corner_y[i], corner_x[i + 1], corner_y[i + 1], size, true, r, g, b);
+        } else {
+            line(img, corner_x[i], corner_y[i], corner_x[i + 1], corner_y[i + 1], size, r, g, b);
         }
     }
 }

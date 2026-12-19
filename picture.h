@@ -15,6 +15,9 @@ void line(Picture& img, int x1, int y1, int x2, int y2, int size, int r, int g, 
 void fill_rect(Picture& img, int x1, int y1, int x2, int y2, int r, int g, int b);
 void rectangle(Picture& img, int x1, int y1, int x2, int y2, int size, bool filled, int r, int g, int b);
 void circle(Picture& img, int cx, int cy, int radius, int size, bool filled, int r, int g, int b);
+void triangle(Picture& img, int x1, int y1, int x2, int y2, int x3, int y3, int size, bool filled, int r, int g, int b);
+void arc(Picture& img, int x1, int y1, int x2, int y2, int size, bool filled, int r, int g, int b);
+void shape(Picture& img, int cx, int cy, int x2, int y2, int sides, int size, bool filled, int r, int g, int b);
 bool load_bmp(Picture& img, const char filename[], int max_w, int max_h, int& file_w, int& file_h);
 bool save_bmp(Picture& img, const char filename[]);
 

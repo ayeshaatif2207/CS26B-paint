@@ -12,7 +12,10 @@ const int ERASER = 1;
 const int LINE = 2;
 const int RECT = 3;
 const int CIRCLE = 4;
-const int TOOL_COUNT = 5;
+const int TRIANGLE = 5;
+const int ARC = 6;
+const int SHAPE = 7;
+const int TOOL_COUNT = 8;
 
 Picture canvas;
 
@@ -22,6 +25,7 @@ int color_g = 0;
 int color_b = 0;
 int brush_size = 5;
 bool filled = false;
+int sides = 5;
 bool dragging = false;
 int start_x = 0;
 int start_y = 0;
@@ -33,7 +37,7 @@ void set_message(const char words[]) {
 }
 
 bool is_shape_tool(int t) {
-    return t == LINE || t == RECT || t == CIRCLE;
+    return t == LINE || t == RECT || t == CIRCLE || t == TRIANGLE || t == ARC || t == SHAPE;
 }
 
 void open_file() {
@@ -64,6 +68,12 @@ void draw_tool_shape(Picture& img, int x1, int y1, int x2, int y2) {
     } else if (tool == CIRCLE) {
         int radius = (int)(sqrt((double)(x2 - x1) * (x2 - x1) + (double)(y2 - y1) * (y2 - y1)) + 0.5);
         circle(img, x1, y1, radius, brush_size, filled, color_r, color_g, color_b);
+    } else if (tool == TRIANGLE) {
+        triangle(img, (x1 + x2) / 2, y1, x1, y2, x2, y2, brush_size, filled, color_r, color_g, color_b);
+    } else if (tool == ARC) {
+        arc(img, x1, y1, x2, y2, brush_size, filled, color_r, color_g, color_b);
+    } else if (tool == SHAPE) {
+        shape(img, x1, y1, x2, y2, sides, brush_size, filled, color_r, color_g, color_b);
     }
 }
 
