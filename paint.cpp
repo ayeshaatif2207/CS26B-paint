@@ -18,6 +18,7 @@ const int SHAPE = 7;
 const int TOOL_COUNT = 8;
 
 Picture canvas;
+Picture work;
 
 int tool = PEN;
 int color_r = 0;
@@ -154,14 +155,31 @@ void handle_mouse() {
     }
 }
 
+void draw_preview() {
+    Position mouse = get_mouse_pos();
+    int x = mouse.x;
+    int y = mouse.y;
+    bool inside = x >= 0 && x < canvas.W && y >= 0 && y < canvas.H;
+    if (dragging && is_shape_tool(tool)) {
+        draw_tool_shape(work, start_x, start_y, x, y);
+    }
+
+    if ((tool == PEN || tool == ERASER) && inside && brush_size > 2) {
+        circle(work, x, y, brush_size / 2, 1, false, 128, 128, 128);
+    }
+}
+
 int main() {
     canvas.W = 800;
     canvas.H = 500;
     fill_picture(canvas, 255, 255, 255);
+    copy_picture(canvas, work);
 
-    while (display(canvas, 60)) {
+    while (display(work, 60)) {
         handle_keys();
         handle_mouse();
+        copy_picture(canvas, work);
+        draw_preview();
     }
 
     return 0;
