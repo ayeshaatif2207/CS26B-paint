@@ -18,6 +18,8 @@ void circle(Picture& img, int cx, int cy, int radius, int size, bool filled, int
 void triangle(Picture& img, int x1, int y1, int x2, int y2, int x3, int y3, int size, bool filled, int r, int g, int b);
 void arc(Picture& img, int x1, int y1, int x2, int y2, int size, bool filled, int r, int g, int b);
 void shape(Picture& img, int cx, int cy, int x2, int y2, int sides, int size, bool filled, int r, int g, int b);
+void text(Picture& img, int x, int y, const char message[], int size, int r, int g, int b);
+int text_width(const char message[], int size);
 bool load_bmp(Picture& img, const char filename[], int max_w, int max_h, int& file_w, int& file_h);
 bool save_bmp(Picture& img, const char filename[]);
 
