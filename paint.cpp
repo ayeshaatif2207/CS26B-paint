@@ -1,11 +1,13 @@
 #include "picture.h"
 #include "helper.h"
 #include <cmath>
-#include <iostream>
+#include <cstring>
 using namespace std;
 
+const int PANEL_H = 100;
+const int SCREEN_MIN_W = 800;
 const int MAX_W = 1000;
-const int MAX_H = 1000;
+const int MAX_H = 900;
 
 const int PEN = 0;
 const int ERASER = 1;
@@ -16,9 +18,20 @@ const int TRIANGLE = 5;
 const int ARC = 6;
 const int SHAPE = 7;
 const int TOOL_COUNT = 8;
+const char tool_names[TOOL_COUNT][8] = {"PEN", "ERASE", "LINE", "RECT", "CIRC", "TRI", "ARC", "SHAPE"};
+
+const int SIZE_COUNT = 6;
+const int sizes[SIZE_COUNT] = {1, 3, 5, 9, 15, 25};
+
+const int COLOR_COUNT = 14;
+const int palette[COLOR_COUNT][3] = {
+    {0, 0, 0}, {255, 255, 255}, {128, 128, 128}, {220, 30, 30}, {255, 140, 0}, {255, 220, 0}, {40, 170, 60},
+    {0, 100, 40}, {0, 200, 220}, {30, 80, 220}, {20, 30, 110}, {140, 60, 190}, {255, 120, 180}, {130, 80, 40}
+};
 
 Picture canvas;
 Picture work;
+Picture screen;
 
 int tool = PEN;
 int color_r = 0;
@@ -32,13 +45,140 @@ int start_x = 0;
 int start_y = 0;
 int last_x = 0;
 int last_y = 0;
+char message[200] = "";
+double message_time = -10;
 
 void set_message(const char words[]) {
-    cout << words << endl;
+    strcpy(message, words);
+    message_time = get_time();
+}
+
+void add_number(char words[], int number) {
+    char digits[12];
+    int count = 0;
+    if (number == 0) {
+        digits[0] = '0';
+        count = 1;
+    }
+
+    while (number > 0) {
+        digits[count] = '0' + number % 10;
+        number = number / 10;
+        count++;
+    }
+
+    int length = strlen(words);
+    for (int i = count - 1; i >= 0; i--) {
+        words[length] = digits[i];
+        length++;
+    }
+
+    words[length] = '\0';
 }
 
 bool is_shape_tool(int t) {
     return t == LINE || t == RECT || t == CIRCLE || t == TRIANGLE || t == ARC || t == SHAPE;
+}
+
+bool inside_box(int x, int y, int left, int top, int width, int height) {
+    return x >= left && x < left + width && y >= top && y < top + height;
+}
+
+void draw_button(Picture& img, int x, int y, int width, int height, const char label[], bool selected) {
+    int text_x = x + (width - text_width(label, 2)) / 2;
+    int text_y = y + (height - 14) / 2;
+    if (selected) {
+        fill_rect(img, x, y, x + width - 1, y + height - 1, 40, 90, 200);
+        text(img, text_x, text_y, label, 2, 255, 255, 255);
+    } else {
+        fill_rect(img, x, y, x + width - 1, y + height - 1, 250, 250, 250);
+        text(img, text_x, text_y, label, 2, 30, 30, 30);
+    }
+
+    rectangle(img, x, y, x + width - 1, y + height - 1, 1, false, 90, 90, 90);
+}
+
+void draw_info() {
+    char info[200] = "TOOL: ";
+    strcat(info, tool_names[tool]);
+    if (tool == SHAPE) {
+        strcat(info, "  SIDES: ");
+        add_number(info, sides);
+    }
+
+    strcat(info, "  ");
+    add_number(info, canvas.W);
+    strcat(info, " X ");
+    add_number(info, canvas.H);
+    text(screen, 8, 80, info, 2, 30, 30, 30);
+}
+
+void draw_panel() {
+    fill_rect(screen, 0, 0, screen.W - 1, PANEL_H - 1, 225, 225, 225);
+    fill_rect(screen, 0, PANEL_H - 2, screen.W - 1, PANEL_H - 1, 90, 90, 90);
+    for (int i = 0; i < TOOL_COUNT; i++) {
+        draw_button(screen, 6 + i * 72, 6, 66, 30, tool_names[i], tool == i);
+    }
+
+    for (int i = 0; i < COLOR_COUNT; i++) {
+        int x = 6 + i * 28;
+        bool chosen = palette[i][0] == color_r && palette[i][1] == color_g && palette[i][2] == color_b;
+        fill_rect(screen, x, 44, x + 23, 67, palette[i][0], palette[i][1], palette[i][2]);
+        if (chosen) {
+            rectangle(screen, x - 2, 42, x + 25, 69, 2, false, 40, 90, 200);
+        } else {
+            rectangle(screen, x, 44, x + 23, 67, 1, false, 90, 90, 90);
+        }
+    }
+
+    fill_rect(screen, 406, 42, 446, 71, color_r, color_g, color_b);
+    rectangle(screen, 406, 42, 446, 71, 2, false, 30, 30, 30);
+
+    for (int i = 0; i < SIZE_COUNT; i++) {
+        int x = 470 + i * 34;
+        if (brush_size == sizes[i]) {
+            fill_rect(screen, x, 42, x + 29, 71, 170, 200, 255);
+            rectangle(screen, x, 42, x + 29, 71, 2, false, 40, 90, 200);
+        } else {
+            fill_rect(screen, x, 42, x + 29, 71, 250, 250, 250);
+            rectangle(screen, x, 42, x + 29, 71, 1, false, 90, 90, 90);
+        }
+
+        dot(screen, x + 15, 57, sizes[i], 30, 30, 30);
+    }
+
+    if (filled) {
+        draw_button(screen, 686, 42, 106, 30, "FILLED", true);
+    } else {
+        draw_button(screen, 686, 42, 106, 30, "OUTLINE", false);
+    }
+
+    if (get_time() - message_time < 4) {
+        text(screen, 8, 80, message, 2, 160, 0, 0);
+    } else {
+        draw_info();
+    }
+}
+
+void build_screen() {
+    screen.W = canvas.W;
+    if (screen.W < SCREEN_MIN_W) {
+        screen.W = SCREEN_MIN_W;
+    }
+
+    int shown = canvas.H;
+    screen.H = PANEL_H + shown;
+
+    fill_rect(screen, 0, PANEL_H, screen.W - 1, screen.H - 1, 110, 110, 110);
+    for (int y = 0; y < shown; y++) {
+        for (int x = 0; x < work.W; x++) {
+            for (int c = 0; c < 3; c++) {
+                screen.pic[y + PANEL_H][x][c] = work.pic[y][x][c];
+            }
+        }
+    }
+
+    draw_panel();
 }
 
 void open_file() {
@@ -58,6 +198,32 @@ void save_file() {
         set_message("SAVED PICTURE.BMP");
     } else {
         set_message("COULD NOT SAVE THE FILE");
+    }
+}
+
+void click_panel(int x, int y) {
+    for (int i = 0; i < TOOL_COUNT; i++) {
+        if (inside_box(x, y, 6 + i * 72, 6, 66, 30)) {
+            tool = i;
+        }
+    }
+
+    for (int i = 0; i < COLOR_COUNT; i++) {
+        if (inside_box(x, y, 6 + i * 28, 44, 24, 24)) {
+            color_r = palette[i][0];
+            color_g = palette[i][1];
+            color_b = palette[i][2];
+        }
+    }
+
+    for (int i = 0; i < SIZE_COUNT; i++) {
+        if (inside_box(x, y, 470 + i * 34, 42, 30, 30)) {
+            brush_size = sizes[i];
+        }
+    }
+
+    if (inside_box(x, y, 686, 42, 106, 30)) {
+        filled = !filled;
     }
 }
 
@@ -112,25 +278,19 @@ void handle_keys() {
     } else if (is_key_pressed('C')) {
         fill_picture(canvas, 255, 255, 255);
         set_message("CLEARED");
-    } else if (is_key_pressed('F')) {
-        filled = !filled;
-    }
-
-    for (int i = 0; i < TOOL_COUNT; i++) {
-        if (is_key_pressed('1' + i) && !dragging) {
-            tool = i;
-        }
     }
 }
 
 void handle_mouse() {
     Position mouse = get_mouse_pos();
     int x = mouse.x;
-    int y = mouse.y;
+    int y = mouse.y - PANEL_H;
     bool inside = x >= 0 && x < canvas.W && y >= 0 && y < canvas.H;
 
     if (is_mouse_left_pressed()) {
-        if (inside) {
+        if (mouse.y >= 0 && mouse.y < PANEL_H) {
+            click_panel(mouse.x, mouse.y);
+        } else if (inside) {
             start_tool(x, y);
         }
 
@@ -158,7 +318,7 @@ void handle_mouse() {
 void draw_preview() {
     Position mouse = get_mouse_pos();
     int x = mouse.x;
-    int y = mouse.y;
+    int y = mouse.y - PANEL_H;
     bool inside = x >= 0 && x < canvas.W && y >= 0 && y < canvas.H;
     if (dragging && is_shape_tool(tool)) {
         draw_tool_shape(work, start_x, start_y, x, y);
@@ -174,12 +334,14 @@ int main() {
     canvas.H = 500;
     fill_picture(canvas, 255, 255, 255);
     copy_picture(canvas, work);
+    build_screen();
 
-    while (display(work, 60)) {
+    while (display(screen, 60)) {
         handle_keys();
         handle_mouse();
         copy_picture(canvas, work);
         draw_preview();
+        build_screen();
     }
 
     return 0;
