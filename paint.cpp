@@ -47,6 +47,7 @@ int last_x = 0;
 int last_y = 0;
 char message[200] = "";
 double message_time = -10;
+char prompt[200] = "";
 
 void set_message(const char words[]) {
     strcpy(message, words);
@@ -153,7 +154,15 @@ void draw_panel() {
         draw_button(screen, 686, 42, 106, 30, "OUTLINE", false);
     }
 
-    if (get_time() - message_time < 4) {
+    if (prompt[0] != '\0') {
+        int skip = 0;
+        while (text_width(&prompt[skip], 2) > screen.W - 16) {
+            skip++;
+        }
+
+        fill_rect(screen, 0, 76, screen.W - 1, 96, 255, 235, 120);
+        text(screen, 8, 80, &prompt[skip], 2, 0, 0, 0);
+    } else if (get_time() - message_time < 4) {
         text(screen, 8, 80, message, 2, 160, 0, 0);
     } else {
         draw_info();
@@ -181,6 +190,54 @@ void build_screen() {
     draw_panel();
 }
 
+int read_number(const char question[]) {
+    char digits[10] = "";
+    int count = 0;
+    copy_picture(canvas, work);
+    strcpy(prompt, question);
+    strcat(prompt, "_");
+    build_screen();
+    while (display(screen, 60)) {
+        for (int key = '0'; key <= '9'; key++) {
+            bool typed = is_key_pressed(key) || is_key_pressed(key - '0' + 320);
+            if (typed && count < 4) {
+                digits[count] = key;
+                count++;
+                digits[count] = '\0';
+            }
+        }
+
+        if (is_key_pressed(259) && count > 0) {
+            count--;
+            digits[count] = '\0';
+        }
+
+        if (is_key_pressed(256)) {
+            prompt[0] = '\0';
+            set_message("CANCELLED");
+            return -1;
+        }
+
+        if ((is_key_pressed(257) || is_key_pressed(335)) && count > 0) {
+            int number = 0;
+            for (int i = 0; i < count; i++) {
+                number = number * 10 + (digits[i] - '0');
+            }
+
+            prompt[0] = '\0';
+            return number;
+        }
+
+        strcpy(prompt, question);
+        strcat(prompt, digits);
+        strcat(prompt, "_");
+        build_screen();
+    }
+
+    prompt[0] = '\0';
+    return -1;
+}
+
 void open_file() {
     int file_w = 0;
     int file_h = 0;
@@ -201,10 +258,47 @@ void save_file() {
     }
 }
 
+void new_canvas() {
+    int width = read_number("NEW WIDTH (10-1000): ");
+    if (width < 0) {
+        return;
+    }
+
+    int height = read_number("NEW HEIGHT (10-900): ");
+    if (height < 0) {
+        return;
+    }
+
+    if (width < 10 || width > MAX_W || height < 10 || height > MAX_H) {
+        set_message("SIZE NOT ALLOWED");
+        return;
+    }
+
+    canvas.W = width;
+    canvas.H = height;
+    fill_picture(canvas, 255, 255, 255);
+    set_message("NEW CANVAS");
+}
+
+void choose_tool(int new_tool) {
+    tool = new_tool;
+    if (tool == SHAPE) {
+        int number = read_number("NUMBER OF SIDES (3-12): ");
+        if (number >= 3 && number <= 12) {
+            sides = number;
+            set_message("SIDES CHANGED");
+        } else if (number >= 0) {
+            char words[200] = "SIDES MUST BE 3 TO 12. STILL USING ";
+            add_number(words, sides);
+            set_message(words);
+        }
+    }
+}
+
 void click_panel(int x, int y) {
     for (int i = 0; i < TOOL_COUNT; i++) {
         if (inside_box(x, y, 6 + i * 72, 6, 66, 30)) {
-            tool = i;
+            choose_tool(i);
         }
     }
 
@@ -278,6 +372,8 @@ void handle_keys() {
     } else if (is_key_pressed('C')) {
         fill_picture(canvas, 255, 255, 255);
         set_message("CLEARED");
+    } else if (is_key_pressed('N')) {
+        new_canvas();
     }
 }
 
