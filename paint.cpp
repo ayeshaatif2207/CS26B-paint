@@ -17,8 +17,9 @@ const int CIRCLE = 4;
 const int TRIANGLE = 5;
 const int ARC = 6;
 const int SHAPE = 7;
-const int TOOL_COUNT = 8;
-const char tool_names[TOOL_COUNT][8] = {"PEN", "ERASE", "LINE", "RECT", "CIRC", "TRI", "ARC", "SHAPE"};
+const int CROP = 8;
+const int TOOL_COUNT = 9;
+const char tool_names[TOOL_COUNT][8] = {"PEN", "ERASE", "LINE", "RECT", "CIRC", "TRI", "ARC", "SHAPE", "CROP"};
 
 const int SIZE_COUNT = 6;
 const int sizes[SIZE_COUNT] = {1, 3, 5, 9, 15, 25};
@@ -280,6 +281,43 @@ void new_canvas() {
     set_message("NEW CANVAS");
 }
 
+void do_scale() {
+    int percent = read_number("SCALE PERCENT (10-400): ");
+    if (percent < 0) {
+        return;
+    }
+
+    int new_w = canvas.W * percent / 100;
+    int new_h = canvas.H * percent / 100;
+    if (percent < 10 || percent > 400 || new_w < 1 || new_h < 1 || new_w > MAX_W || new_h > MAX_H) {
+        set_message("THAT SIZE DOES NOT FIT");
+        return;
+    }
+
+    scale(canvas, percent);
+    set_message("SCALED");
+}
+
+void do_stretch() {
+    int width = read_number("STRETCH TO WIDTH (10-1000): ");
+    if (width < 0) {
+        return;
+    }
+
+    int height = read_number("STRETCH TO HEIGHT (10-900): ");
+    if (height < 0) {
+        return;
+    }
+
+    if (width < 10 || width > MAX_W || height < 10 || height > MAX_H) {
+        set_message("SIZE NOT ALLOWED");
+        return;
+    }
+
+    stretch(canvas, width, height);
+    set_message("STRETCHED");
+}
+
 void choose_tool(int new_tool) {
     tool = new_tool;
     if (tool == SHAPE) {
@@ -338,6 +376,40 @@ void draw_tool_shape(Picture& img, int x1, int y1, int x2, int y2) {
     }
 }
 
+void draw_selection(Picture& img, int x1, int y1, int x2, int y2) {
+    if (x1 > x2) {
+        int t = x1;
+        x1 = x2;
+        x2 = t;
+    }
+
+    if (y1 > y2) {
+        int t = y1;
+        y1 = y2;
+        y2 = t;
+    }
+
+    for (int x = x1; x <= x2; x++) {
+        if ((x / 4) % 2 == 0) {
+            set_pixel(img, x, y1, 0, 0, 0);
+            set_pixel(img, x, y2, 0, 0, 0);
+        } else {
+            set_pixel(img, x, y1, 255, 255, 255);
+            set_pixel(img, x, y2, 255, 255, 255);
+        }
+    }
+
+    for (int y = y1; y <= y2; y++) {
+        if ((y / 4) % 2 == 0) {
+            set_pixel(img, x1, y, 0, 0, 0);
+            set_pixel(img, x2, y, 0, 0, 0);
+        } else {
+            set_pixel(img, x1, y, 255, 255, 255);
+            set_pixel(img, x2, y, 255, 255, 255);
+        }
+    }
+}
+
 void start_tool(int x, int y) {
     dragging = true;
     start_x = x;
@@ -358,6 +430,15 @@ void finish_tool(int x, int y) {
     if (is_shape_tool(tool)) {
         draw_tool_shape(canvas, start_x, start_y, x, y);
     }
+
+    if (tool == CROP) {
+        bool wide = x - start_x > 2 || start_x - x > 2;
+        bool tall = y - start_y > 2 || start_y - y > 2;
+        if (wide && tall) {
+            crop(canvas, start_x, start_y, x, y);
+            set_message("CROPPED");
+        }
+    }
 }
 
 void handle_keys() {
@@ -374,6 +455,10 @@ void handle_keys() {
         set_message("CLEARED");
     } else if (is_key_pressed('N')) {
         new_canvas();
+    } else if (is_key_pressed('K')) {
+        do_scale();
+    } else if (is_key_pressed('W')) {
+        do_stretch();
     }
 }
 
@@ -418,6 +503,10 @@ void draw_preview() {
     bool inside = x >= 0 && x < canvas.W && y >= 0 && y < canvas.H;
     if (dragging && is_shape_tool(tool)) {
         draw_tool_shape(work, start_x, start_y, x, y);
+    }
+
+    if (dragging && tool == CROP) {
+        draw_selection(work, start_x, start_y, x, y);
     }
 
     if ((tool == PEN || tool == ERASER) && inside && brush_size > 2) {
