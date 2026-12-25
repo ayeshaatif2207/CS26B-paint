@@ -25,6 +25,9 @@ bool save_bmp(Picture& img, const char filename[]);
 void stretch(Picture& img, int new_w, int new_h);
 void scale(Picture& img, int percent);
 void crop(Picture& img, int x1, int y1, int x2, int y2);
+void tint(Picture& img, int r, int g, int b, int percent);
+void grey(Picture& img);
+void red(Picture& img);
 
 // Required function names (students choose parameters)
 /*

@@ -87,3 +87,40 @@ void crop(Picture& img, int x1, int y1, int x2, int y2) {
     img.W = new_w;
     img.H = new_h;
 }
+
+void tint(Picture& img, int r, int g, int b, int percent) {
+    for (int y = 0; y < img.H; y++) {
+        for (int x = 0; x < img.W; x++) {
+            int old_r = img.pic[y][x][0];
+
+            int old_g = img.pic[y][x][1];
+            int old_b = img.pic[y][x][2];
+            img.pic[y][x][0] = (old_r * (100 - percent) + r * percent) / 100;
+            img.pic[y][x][1] = (old_g * (100 - percent) + g * percent) / 100;
+            img.pic[y][x][2] = (old_b * (100 - percent) + b * percent) / 100;
+        }
+    }
+}
+
+void grey(Picture& img) {
+    for (int y = 0; y < img.H; y++) {
+        for (int x = 0; x < img.W; x++) {
+            int r = img.pic[y][x][0];
+            int g = img.pic[y][x][1];
+            int b = img.pic[y][x][2];
+            int value = (r * 30 + g * 59 + b * 11) / 100;
+            img.pic[y][x][0] = value;
+            img.pic[y][x][1] = value;
+            img.pic[y][x][2] = value;
+        }
+    }
+}
+
+void red(Picture& img) {
+    for (int y = 0; y < img.H; y++) {
+        for (int x = 0; x < img.W; x++) {
+            img.pic[y][x][1] = 0;
+            img.pic[y][x][2] = 0;
+        }
+    }
+}

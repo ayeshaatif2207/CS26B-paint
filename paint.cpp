@@ -18,8 +18,9 @@ const int TRIANGLE = 5;
 const int ARC = 6;
 const int SHAPE = 7;
 const int CROP = 8;
-const int TOOL_COUNT = 9;
-const char tool_names[TOOL_COUNT][8] = {"PEN", "ERASE", "LINE", "RECT", "CIRC", "TRI", "ARC", "SHAPE", "CROP"};
+const int PICK = 9;
+const int TOOL_COUNT = 10;
+const char tool_names[TOOL_COUNT][8] = {"PEN", "ERASE", "LINE", "RECT", "CIRC", "TRI", "ARC", "SHAPE", "CROP", "PICK"};
 
 const int SIZE_COUNT = 6;
 const int sizes[SIZE_COUNT] = {1, 3, 5, 9, 15, 25};
@@ -35,6 +36,7 @@ Picture work;
 Picture screen;
 
 int tool = PEN;
+int previous_tool = PEN;
 int color_r = 0;
 int color_g = 0;
 int color_b = 0;
@@ -318,7 +320,43 @@ void do_stretch() {
     set_message("STRETCHED");
 }
 
+void do_grey() {
+    grey(canvas);
+    set_message("GREY");
+}
+
+void do_red() {
+    red(canvas);
+    set_message("RED");
+}
+
+void do_tint() {
+    int percent = read_number("TINT STRENGTH WITH CURRENT COLOUR (0-100): ");
+    if (percent < 0) {
+        return;
+    }
+
+    if (percent > 100) {
+        set_message("TINT MUST BE 0 TO 100");
+        return;
+    }
+
+    tint(canvas, color_r, color_g, color_b, percent);
+    set_message("TINTED");
+}
+
+void pick_color(int x, int y) {
+    color_r = canvas.pic[y][x][0];
+    color_g = canvas.pic[y][x][1];
+    color_b = canvas.pic[y][x][2];
+    set_message("COLOUR PICKED");
+}
+
 void choose_tool(int new_tool) {
+    if (new_tool == PICK && tool != PICK) {
+        previous_tool = tool;
+    }
+
     tool = new_tool;
     if (tool == SHAPE) {
         int number = read_number("NUMBER OF SIDES (3-12): ");
@@ -411,6 +449,12 @@ void draw_selection(Picture& img, int x1, int y1, int x2, int y2) {
 }
 
 void start_tool(int x, int y) {
+    if (tool == PICK) {
+        pick_color(x, y);
+        tool = previous_tool;
+        return;
+    }
+
     dragging = true;
     start_x = x;
     start_y = y;
@@ -459,6 +503,12 @@ void handle_keys() {
         do_scale();
     } else if (is_key_pressed('W')) {
         do_stretch();
+    } else if (is_key_pressed('G')) {
+        do_grey();
+    } else if (is_key_pressed('R')) {
+        do_red();
+    } else if (is_key_pressed('T')) {
+        do_tint();
     }
 }
 
@@ -467,6 +517,10 @@ void handle_mouse() {
     int x = mouse.x;
     int y = mouse.y - PANEL_H;
     bool inside = x >= 0 && x < canvas.W && y >= 0 && y < canvas.H;
+
+    if (is_mouse_right_pressed() && inside && !dragging) {
+        pick_color(x, y);
+    }
 
     if (is_mouse_left_pressed()) {
         if (mouse.y >= 0 && mouse.y < PANEL_H) {
