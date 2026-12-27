@@ -28,6 +28,11 @@ void crop(Picture& img, int x1, int y1, int x2, int y2);
 void tint(Picture& img, int r, int g, int b, int percent);
 void grey(Picture& img);
 void red(Picture& img);
+void border(Picture& img, int thickness, int r, int g, int b);
+void frame(Picture& img, int thickness, int r, int g, int b);
+void mirror(Picture& img);
+void flip_vertical(Picture& img);
+void rotate_90(Picture& img);
 
 // Required function names (students choose parameters)
 /*

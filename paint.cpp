@@ -345,6 +345,69 @@ void do_tint() {
     set_message("TINTED");
 }
 
+void do_border() {
+    int thickness = read_number("BORDER THICKNESS: ");
+    if (thickness < 0) {
+        return;
+    }
+
+    int smallest = canvas.W;
+    if (canvas.H < smallest) {
+        smallest = canvas.H;
+    }
+
+    int limit = (smallest - 1) / 2;
+    if (thickness < 1 || thickness > limit) {
+        char words[200] = "BORDER MUST BE 1 TO ";
+        add_number(words, limit);
+        set_message(words);
+        return;
+    }
+
+    border(canvas, thickness, color_r, color_g, color_b);
+    set_message("BORDER ADDED");
+}
+
+void do_frame() {
+    int thickness = read_number("FRAME THICKNESS: ");
+    if (thickness < 0) {
+        return;
+    }
+
+    if (thickness == 0) {
+        set_message("FRAME MUST BE AT LEAST 1");
+        return;
+    }
+
+    if (canvas.W + thickness * 2 > MAX_W || canvas.H + thickness * 2 > MAX_H) {
+        set_message("FRAME TOO BIG FOR THIS PICTURE");
+        return;
+    }
+
+    frame(canvas, thickness, color_r, color_g, color_b);
+    set_message("FRAME ADDED");
+}
+
+void do_mirror() {
+    mirror(canvas);
+    set_message("MIRRORED");
+}
+
+void do_flip() {
+    flip_vertical(canvas);
+    set_message("FLIPPED VERTICALLY");
+}
+
+void do_rotate() {
+    if (canvas.W > MAX_H) {
+        set_message("PICTURE TOO WIDE TO ROTATE");
+        return;
+    }
+
+    rotate_90(canvas);
+    set_message("ROTATED 90 DEGREES");
+}
+
 void pick_color(int x, int y) {
     color_r = canvas.pic[y][x][0];
     color_g = canvas.pic[y][x][1];
@@ -509,6 +572,16 @@ void handle_keys() {
         do_red();
     } else if (is_key_pressed('T')) {
         do_tint();
+    } else if (is_key_pressed('B')) {
+        do_border();
+    } else if (is_key_pressed('F')) {
+        do_frame();
+    } else if (is_key_pressed('M')) {
+        do_mirror();
+    } else if (is_key_pressed('V')) {
+        do_flip();
+    } else if (is_key_pressed('O')) {
+        do_rotate();
     }
 }
 

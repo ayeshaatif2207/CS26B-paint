@@ -124,3 +124,101 @@ void red(Picture& img) {
         }
     }
 }
+
+void border(Picture& img, int thickness, int r, int g, int b) {
+    if (thickness < 1) return;
+    if (thickness * 2 > img.W) thickness = (img.W + 1) / 2;
+    if (thickness * 2 > img.H) thickness = (img.H + 1) / 2;
+    for (int y = 0; y < img.H; y++) {
+        for (int x = 0; x < img.W; x++) {
+            if (x < thickness || x >= img.W - thickness || y < thickness || y >= img.H - thickness) {
+                set_pixel(img, x, y, r, g, b);
+            }
+        }
+    }
+}
+
+void frame(Picture& img, int thickness, int r, int g, int b) {
+    copy_picture(img, temp);
+    img.W = temp.W + thickness * 2;
+    img.H = temp.H + thickness * 2;
+    for (int y = 0; y < img.H; y++) {
+        for (int x = 0; x < img.W; x++) {
+            bool inside_x = x >= thickness && x < thickness + temp.W;
+
+            bool inside_y = y >= thickness && y < thickness + temp.H;
+            if (inside_x && inside_y) {
+                img.pic[y][x][0] = temp.pic[y - thickness][x - thickness][0];
+                img.pic[y][x][1] = temp.pic[y - thickness][x - thickness][1];
+                img.pic[y][x][2] = temp.pic[y - thickness][x - thickness][2];
+            } else {
+                int top = y;
+                int bottom = img.H - 1 - y;
+                int left = x;
+                int right = img.W - 1 - x;
+                int nearest = top;
+                if (bottom < nearest) {
+                    nearest = bottom;
+                }
+
+                if (left < nearest) {
+                    nearest = left;
+                }
+
+                if (right < nearest) {
+                    nearest = right;
+                }
+
+                if (nearest < 2 || nearest >= thickness - 2) {
+                    set_pixel(img, x, y, r / 3, g / 3, b / 3);
+                } else if (nearest == top || nearest == left) {
+                    set_pixel(img, x, y, (r + 255) / 2, (g + 255) / 2, (b + 255) / 2);
+                } else {
+                    set_pixel(img, x, y, r * 2 / 3, g * 2 / 3, b * 2 / 3);
+                }
+            }
+        }
+    }
+}
+
+void mirror(Picture& img) {
+    for (int y = 0; y < img.H; y++) {
+        for (int x = 0; x < img.W / 2; x++) {
+            int other = img.W - 1 - x;
+            for (int c = 0; c < 3; c++) {
+                unsigned char t = img.pic[y][x][c];
+                img.pic[y][x][c] = img.pic[y][other][c];
+                img.pic[y][other][c] = t;
+            }
+        }
+    }
+}
+
+void flip_vertical(Picture& img) {
+    for (int y = 0; y < img.H / 2; y++) {
+        int other = img.H - 1 - y;
+        for (int x = 0; x < img.W; x++) {
+            for (int c = 0; c < 3; c++) {
+                unsigned char t = img.pic[y][x][c];
+                img.pic[y][x][c] = img.pic[other][x][c];
+                img.pic[other][x][c] = t;
+            }
+        }
+    }
+}
+
+void rotate_90(Picture& img) {
+    copy_picture(img, temp);
+    img.W = temp.H;
+    img.H = temp.W;
+    for (int y = 0; y < img.H; y++) {
+        for (int x = 0; x < img.W; x++) {
+            int old_x = y;
+
+            int old_y = temp.H - 1 - x;
+            img.pic[y][x][0] = temp.pic[old_y][old_x][0];
+            img.pic[y][x][1] = temp.pic[old_y][old_x][1];
+            img.pic[y][x][2] = temp.pic[old_y][old_x][2];
+        }
+    }
+}
