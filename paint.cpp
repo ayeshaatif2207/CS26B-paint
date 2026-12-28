@@ -19,8 +19,9 @@ const int ARC = 6;
 const int SHAPE = 7;
 const int CROP = 8;
 const int PICK = 9;
-const int TOOL_COUNT = 10;
-const char tool_names[TOOL_COUNT][8] = {"PEN", "ERASE", "LINE", "RECT", "CIRC", "TRI", "ARC", "SHAPE", "CROP", "PICK"};
+const int TEXT = 10;
+const int TOOL_COUNT = 11;
+const char tool_names[TOOL_COUNT][8] = {"PEN", "ERASE", "LINE", "RECT", "CIRC", "TRI", "ARC", "SHAPE", "CROP", "PICK", "TEXT"};
 
 const int SIZE_COUNT = 6;
 const int sizes[SIZE_COUNT] = {1, 3, 5, 9, 15, 25};
@@ -241,21 +242,208 @@ int read_number(const char question[]) {
     return -1;
 }
 
-void open_file() {
-    int file_w = 0;
-    int file_h = 0;
-    if (!load_bmp(canvas, "picture.bmp", MAX_W, MAX_H, file_w, file_h)) {
-        set_message("COULD NOT OPEN PICTURE.BMP (DAMAGED OR NOT 24-BIT)");
-    } else if (file_w != canvas.W || file_h != canvas.H) {
-        set_message("SHRUNK TO FIT: SAVING NOW REPLACES THE BIG ONE");
-    } else {
-        set_message("OPENED PICTURE.BMP");
+char key_to_char(int key, bool shift) {
+    if (key >= 'A' && key <= 'Z') {
+        if (shift) {
+            return key;
+        }
+
+        return key + 32;
+    }
+
+    if (key >= '0' && key <= '9') {
+        if (shift && key == '1') {
+            return '!';
+        }
+
+        if (shift && key == '5') {
+            return '%';
+        }
+
+        if (shift && key == '9') {
+            return '(';
+        }
+
+        if (shift && key == '0') {
+            return ')';
+        }
+
+        return key;
+    }
+
+    if (key >= 320 && key <= 329) {
+        return '0' + (key - 320);
+    }
+
+    if (key == 32) {
+        return ' ';
+    }
+
+    if (key == 39) {
+        return '\'';
+    }
+
+    if (key == 44) {
+        if (shift) {
+            return '<';
+        }
+
+        return ',';
+    }
+
+    if (key == 45) {
+        if (shift) {
+            return '_';
+        }
+
+        return '-';
+    }
+
+    if (key == 46) {
+        if (shift) {
+            return '>';
+        }
+
+        return '.';
+    }
+
+    if (key == 47) {
+        if (shift) {
+            return '?';
+        }
+
+        return '/';
+    }
+
+    if (key == 59) {
+        if (shift) {
+            return ':';
+        }
+
+        return ';';
+    }
+
+    if (key == 61) {
+        if (shift) {
+            return '+';
+        }
+
+        return '=';
+    }
+
+    if (key == 92) {
+        return '\\';
+    }
+
+    return 0;
+}
+
+bool read_text(const char question[], char answer[]) {
+    char typed[100] = "";
+
+    int count = 0;
+    copy_picture(canvas, work);
+    strcpy(prompt, question);
+    strcat(prompt, "_");
+    build_screen();
+    while (display(screen, 60)) {
+        bool shift = is_key_down(340) || is_key_down(344);
+        for (int key = 32; key <= 329; key++) {
+            if (is_key_pressed(key) && count < 60) {
+                char c = key_to_char(key, shift);
+
+                if (c != 0) {
+                    typed[count] = c;
+                    count++;
+                    typed[count] = '\0';
+                }
+            }
+        }
+
+        if (is_key_pressed(259) && count > 0) {
+            count--;
+            typed[count] = '\0';
+        }
+
+        if (is_key_pressed(256)) {
+            prompt[0] = '\0';
+            set_message("CANCELLED");
+            return false;
+        }
+
+        if ((is_key_pressed(257) || is_key_pressed(335)) && count > 0) {
+            strcpy(answer, typed);
+            prompt[0] = '\0';
+            return true;
+        }
+
+        strcpy(prompt, question);
+        strcat(prompt, typed);
+        strcat(prompt, "_");
+        build_screen();
+    }
+
+    prompt[0] = '\0';
+
+    return false;
+}
+
+void add_bmp_ending(char name[]) {
+    int length = strlen(name);
+    bool has_ending = false;
+    if (length >= 4) {
+        bool dot_ok = name[length - 4] == '.';
+        bool b_ok = name[length - 3] == 'b' || name[length - 3] == 'B';
+        bool m_ok = name[length - 2] == 'm' || name[length - 2] == 'M';
+        bool p_ok = name[length - 1] == 'p' || name[length - 1] == 'P';
+        has_ending = dot_ok && b_ok && m_ok && p_ok;
+    }
+
+    if (!has_ending) {
+        strcat(name, ".bmp");
     }
 }
 
+void open_file() {
+    char name[120] = "";
+    if (!read_text("OPEN FILE: ", name)) {
+        return;
+    }
+
+    add_bmp_ending(name);
+    int file_w = 0;
+    int file_h = 0;
+    if (!load_bmp(canvas, name, MAX_W, MAX_H, file_w, file_h)) {
+        set_message("COULD NOT OPEN (MISSING, DAMAGED OR NOT 24-BIT)");
+        return;
+    }
+
+    char words[200] = "";
+    if (file_w != canvas.W || file_h != canvas.H) {
+        strcat(words, "SHRUNK FROM ");
+        add_number(words, file_w);
+        strcat(words, " X ");
+        add_number(words, file_h);
+        strcat(words, ". SAVE WITH A NEW NAME");
+    } else {
+        strcat(words, "OPENED ");
+        strcat(words, name);
+    }
+
+    set_message(words);
+}
+
 void save_file() {
-    if (save_bmp(canvas, "picture.bmp")) {
-        set_message("SAVED PICTURE.BMP");
+    char name[120] = "";
+    if (!read_text("SAVE AS: ", name)) {
+        return;
+    }
+
+    add_bmp_ending(name);
+    if (save_bmp(canvas, name)) {
+        char words[200] = "SAVED ";
+        strcat(words, name);
+        set_message(words);
     } else {
         set_message("COULD NOT SAVE THE FILE");
     }
@@ -515,6 +703,15 @@ void start_tool(int x, int y) {
     if (tool == PICK) {
         pick_color(x, y);
         tool = previous_tool;
+        return;
+    }
+
+    if (tool == TEXT) {
+        char words[120] = "";
+        if (read_text("TYPE TEXT: ", words)) {
+            text(canvas, x, y, words, brush_size / 4 + 1, color_r, color_g, color_b);
+        }
+
         return;
     }
 
