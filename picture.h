@@ -22,6 +22,7 @@ void text(Picture& img, int x, int y, const char message[], int size, int r, int
 int text_width(const char message[], int size);
 bool load_bmp(Picture& img, const char filename[], int max_w, int max_h, int& file_w, int& file_h);
 bool save_bmp(Picture& img, const char filename[]);
+bool file_exists(const char filename[]);
 void stretch(Picture& img, int new_w, int new_h);
 void scale(Picture& img, int percent);
 void crop(Picture& img, int x1, int y1, int x2, int y2);

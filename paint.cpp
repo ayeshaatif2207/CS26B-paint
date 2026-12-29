@@ -8,6 +8,7 @@ const int PANEL_H = 100;
 const int SCREEN_MIN_W = 800;
 const int MAX_W = 1000;
 const int MAX_H = 900;
+const int UNDO_COUNT = 10;
 
 const int PEN = 0;
 const int ERASER = 1;
@@ -35,6 +36,9 @@ const int palette[COLOR_COUNT][3] = {
 Picture canvas;
 Picture work;
 Picture screen;
+Picture history[UNDO_COUNT];
+int history_next = 0;
+int history_count = 0;
 
 int tool = PEN;
 int previous_tool = PEN;
@@ -79,6 +83,26 @@ void add_number(char words[], int number) {
     }
 
     words[length] = '\0';
+}
+
+void save_undo() {
+    copy_picture(canvas, history[history_next]);
+    history_next = (history_next + 1) % UNDO_COUNT;
+    if (history_count < UNDO_COUNT) {
+        history_count++;
+    }
+}
+
+void undo() {
+    if (history_count == 0) {
+        set_message("NOTHING TO UNDO");
+        return;
+    }
+
+    history_next = (history_next + UNDO_COUNT - 1) % UNDO_COUNT;
+    history_count--;
+    copy_picture(history[history_next], canvas);
+    set_message("UNDONE");
 }
 
 bool is_shape_tool(int t) {
@@ -404,6 +428,30 @@ void add_bmp_ending(char name[]) {
     }
 }
 
+bool ask_yes_no(const char question[]) {
+    copy_picture(canvas, work);
+    strcpy(prompt, question);
+    strcat(prompt, " (Y/N)");
+    build_screen();
+    while (display(screen, 60)) {
+        if (is_key_pressed('Y')) {
+            prompt[0] = '\0';
+            return true;
+        }
+
+        if (is_key_pressed('N') || is_key_pressed(256)) {
+            prompt[0] = '\0';
+            set_message("CANCELLED");
+            return false;
+        }
+
+        build_screen();
+    }
+
+    prompt[0] = '\0';
+    return false;
+}
+
 void open_file() {
     char name[120] = "";
     if (!read_text("OPEN FILE: ", name)) {
@@ -413,11 +461,13 @@ void open_file() {
     add_bmp_ending(name);
     int file_w = 0;
     int file_h = 0;
-    if (!load_bmp(canvas, name, MAX_W, MAX_H, file_w, file_h)) {
+    if (!load_bmp(work, name, MAX_W, MAX_H, file_w, file_h)) {
         set_message("COULD NOT OPEN (MISSING, DAMAGED OR NOT 24-BIT)");
         return;
     }
 
+    save_undo();
+    copy_picture(work, canvas);
     char words[200] = "";
     if (file_w != canvas.W || file_h != canvas.H) {
         strcat(words, "SHRUNK FROM ");
@@ -440,6 +490,15 @@ void save_file() {
     }
 
     add_bmp_ending(name);
+    if (file_exists(name)) {
+        char question[200] = "REPLACE ";
+        strcat(question, name);
+        strcat(question, "?");
+        if (!ask_yes_no(question)) {
+            return;
+        }
+    }
+
     if (save_bmp(canvas, name)) {
         char words[200] = "SAVED ";
         strcat(words, name);
@@ -447,6 +506,16 @@ void save_file() {
     } else {
         set_message("COULD NOT SAVE THE FILE");
     }
+}
+
+void clear_canvas() {
+    if (!ask_yes_no("CLEAR THE WHOLE CANVAS?")) {
+        return;
+    }
+
+    save_undo();
+    fill_picture(canvas, 255, 255, 255);
+    set_message("CLEARED");
 }
 
 void new_canvas() {
@@ -465,6 +534,7 @@ void new_canvas() {
         return;
     }
 
+    save_undo();
     canvas.W = width;
     canvas.H = height;
     fill_picture(canvas, 255, 255, 255);
@@ -484,6 +554,7 @@ void do_scale() {
         return;
     }
 
+    save_undo();
     scale(canvas, percent);
     set_message("SCALED");
 }
@@ -504,16 +575,19 @@ void do_stretch() {
         return;
     }
 
+    save_undo();
     stretch(canvas, width, height);
     set_message("STRETCHED");
 }
 
 void do_grey() {
+    save_undo();
     grey(canvas);
     set_message("GREY");
 }
 
 void do_red() {
+    save_undo();
     red(canvas);
     set_message("RED");
 }
@@ -529,6 +603,7 @@ void do_tint() {
         return;
     }
 
+    save_undo();
     tint(canvas, color_r, color_g, color_b, percent);
     set_message("TINTED");
 }
@@ -552,6 +627,7 @@ void do_border() {
         return;
     }
 
+    save_undo();
     border(canvas, thickness, color_r, color_g, color_b);
     set_message("BORDER ADDED");
 }
@@ -572,16 +648,19 @@ void do_frame() {
         return;
     }
 
+    save_undo();
     frame(canvas, thickness, color_r, color_g, color_b);
     set_message("FRAME ADDED");
 }
 
 void do_mirror() {
+    save_undo();
     mirror(canvas);
     set_message("MIRRORED");
 }
 
 void do_flip() {
+    save_undo();
     flip_vertical(canvas);
     set_message("FLIPPED VERTICALLY");
 }
@@ -592,6 +671,7 @@ void do_rotate() {
         return;
     }
 
+    save_undo();
     rotate_90(canvas);
     set_message("ROTATED 90 DEGREES");
 }
@@ -709,6 +789,7 @@ void start_tool(int x, int y) {
     if (tool == TEXT) {
         char words[120] = "";
         if (read_text("TYPE TEXT: ", words)) {
+            save_undo();
             text(canvas, x, y, words, brush_size / 4 + 1, color_r, color_g, color_b);
         }
 
@@ -721,10 +802,12 @@ void start_tool(int x, int y) {
     last_x = x;
     last_y = y;
     if (tool == PEN) {
+        save_undo();
         dot(canvas, x, y, brush_size, color_r, color_g, color_b);
     }
 
     if (tool == ERASER) {
+        save_undo();
         dot(canvas, x, y, brush_size, 255, 255, 255);
     }
 }
@@ -732,6 +815,7 @@ void start_tool(int x, int y) {
 void finish_tool(int x, int y) {
     dragging = false;
     if (is_shape_tool(tool)) {
+        save_undo();
         draw_tool_shape(canvas, start_x, start_y, x, y);
     }
 
@@ -739,6 +823,7 @@ void finish_tool(int x, int y) {
         bool wide = x - start_x > 2 || start_x - x > 2;
         bool tall = y - start_y > 2 || start_y - y > 2;
         if (wide && tall) {
+            save_undo();
             crop(canvas, start_x, start_y, x, y);
             set_message("CROPPED");
         }
@@ -755,8 +840,9 @@ void handle_keys() {
     } else if (is_key_pressed('S')) {
         save_file();
     } else if (is_key_pressed('C')) {
-        fill_picture(canvas, 255, 255, 255);
-        set_message("CLEARED");
+        clear_canvas();
+    } else if (is_key_pressed('Z')) {
+        undo();
     } else if (is_key_pressed('N')) {
         new_canvas();
     } else if (is_key_pressed('K')) {

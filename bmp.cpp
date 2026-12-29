@@ -161,3 +161,8 @@ bool save_bmp(Picture& img, const char filename[]) {
 
     return true;
 }
+
+bool file_exists(const char filename[]) {
+    ifstream file(filename);
+    return file.is_open();
+}
