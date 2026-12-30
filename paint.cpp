@@ -5,9 +5,11 @@
 using namespace std;
 
 const int PANEL_H = 100;
+const int VIEW_H = 520;
+const int MIN_VIEW_H = 400;
 const int SCREEN_MIN_W = 800;
 const int MAX_W = 1000;
-const int MAX_H = 900;
+const int MAX_H = 1000;
 const int UNDO_COUNT = 10;
 
 const int PEN = 0;
@@ -48,6 +50,7 @@ int color_b = 0;
 int brush_size = 5;
 bool filled = false;
 int sides = 5;
+int view_y = 0;
 bool dragging = false;
 int start_x = 0;
 int start_y = 0;
@@ -139,6 +142,11 @@ void draw_info() {
     add_number(info, canvas.W);
     strcat(info, " X ");
     add_number(info, canvas.H);
+    if (canvas.H > VIEW_H) {
+        strcat(info, "  UP/DOWN: ROW ");
+        add_number(info, view_y);
+    }
+
     text(screen, 8, 80, info, 2, 30, 30, 30);
 }
 
@@ -204,13 +212,28 @@ void build_screen() {
     }
 
     int shown = canvas.H;
+    if (shown > VIEW_H) {
+        shown = VIEW_H;
+    }
+
+    if (view_y > canvas.H - shown) {
+        view_y = canvas.H - shown;
+    }
+
+    if (view_y < 0) {
+        view_y = 0;
+    }
+
     screen.H = PANEL_H + shown;
+    if (shown < MIN_VIEW_H) {
+        screen.H = PANEL_H + MIN_VIEW_H;
+    }
 
     fill_rect(screen, 0, PANEL_H, screen.W - 1, screen.H - 1, 110, 110, 110);
     for (int y = 0; y < shown; y++) {
         for (int x = 0; x < work.W; x++) {
             for (int c = 0; c < 3; c++) {
-                screen.pic[y + PANEL_H][x][c] = work.pic[y][x][c];
+                screen.pic[y + PANEL_H][x][c] = work.pic[y + view_y][x][c];
             }
         }
     }
@@ -524,7 +547,7 @@ void new_canvas() {
         return;
     }
 
-    int height = read_number("NEW HEIGHT (10-900): ");
+    int height = read_number("NEW HEIGHT (10-1000): ");
     if (height < 0) {
         return;
     }
@@ -565,7 +588,7 @@ void do_stretch() {
         return;
     }
 
-    int height = read_number("STRETCH TO HEIGHT (10-900): ");
+    int height = read_number("STRETCH TO HEIGHT (10-1000): ");
     if (height < 0) {
         return;
     }
@@ -666,11 +689,6 @@ void do_flip() {
 }
 
 void do_rotate() {
-    if (canvas.W > MAX_H) {
-        set_message("PICTURE TOO WIDE TO ROTATE");
-        return;
-    }
-
     save_undo();
     rotate_90(canvas);
     set_message("ROTATED 90 DEGREES");
@@ -868,10 +886,28 @@ void handle_keys() {
     }
 }
 
+void handle_scroll() {
+    if (is_key_down(264)) {
+        view_y = view_y + 12;
+    }
+
+    if (is_key_down(265)) {
+        view_y = view_y - 12;
+    }
+
+    if (view_y > canvas.H - VIEW_H) {
+        view_y = canvas.H - VIEW_H;
+    }
+
+    if (view_y < 0) {
+        view_y = 0;
+    }
+}
+
 void handle_mouse() {
     Position mouse = get_mouse_pos();
     int x = mouse.x;
-    int y = mouse.y - PANEL_H;
+    int y = mouse.y - PANEL_H + view_y;
     bool inside = x >= 0 && x < canvas.W && y >= 0 && y < canvas.H;
 
     if (is_mouse_right_pressed() && inside && !dragging) {
@@ -909,7 +945,7 @@ void handle_mouse() {
 void draw_preview() {
     Position mouse = get_mouse_pos();
     int x = mouse.x;
-    int y = mouse.y - PANEL_H;
+    int y = mouse.y - PANEL_H + view_y;
     bool inside = x >= 0 && x < canvas.W && y >= 0 && y < canvas.H;
     if (dragging && is_shape_tool(tool)) {
         draw_tool_shape(work, start_x, start_y, x, y);
@@ -933,6 +969,7 @@ int main() {
 
     while (display(screen, 60)) {
         handle_keys();
+        handle_scroll();
         handle_mouse();
         copy_picture(canvas, work);
         draw_preview();
