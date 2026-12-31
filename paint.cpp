@@ -35,6 +35,24 @@ const int palette[COLOR_COUNT][3] = {
     {0, 100, 40}, {0, 200, 220}, {30, 80, 220}, {20, 30, 110}, {140, 60, 190}, {255, 120, 180}, {130, 80, 40}
 };
 
+const int HELP_COUNT = 14;
+const char help_lines[HELP_COUNT][50] = {
+    "HELP   (PRESS H TO CLOSE)",
+    "",
+    "LEFT MOUSE    USE THE TOOL",
+    "RIGHT MOUSE   PICK A COLOUR",
+    "L  OPEN BMP          S  SAVE BMP",
+    "N  NEW CANVAS        C  CLEAR",
+    "G  GREY              R  RED",
+    "T  TINT              B  BORDER",
+    "F  FRAME             M  MIRROR",
+    "V  FLIP VERTICAL     O  ROTATE 90",
+    "K  SCALE             W  STRETCH",
+    "Z  UNDO              UP/DOWN  SCROLL",
+    "ESC  CANCEL A SHAPE OR TYPING",
+    "TOP PANEL: TOOLS, COLOURS, SIZES, FILL"
+};
+
 Picture canvas;
 Picture work;
 Picture screen;
@@ -56,6 +74,7 @@ int start_x = 0;
 int start_y = 0;
 int last_x = 0;
 int last_y = 0;
+bool show_help = true;
 char message[200] = "";
 double message_time = -10;
 char prompt[200] = "";
@@ -148,6 +167,7 @@ void draw_info() {
     }
 
     text(screen, 8, 80, info, 2, 30, 30, 30);
+    text(screen, screen.W - text_width("H = HELP", 2) - 8, 80, "H = HELP", 2, 40, 90, 200);
 }
 
 void draw_panel() {
@@ -205,6 +225,30 @@ void draw_panel() {
     }
 }
 
+void draw_help() {
+    int width = 0;
+    for (int i = 0; i < HELP_COUNT; i++) {
+        if (text_width(help_lines[i], 2) > width) {
+            width = text_width(help_lines[i], 2);
+        }
+    }
+
+    int left = 20;
+    int top = PANEL_H + 15;
+    int right = left + width + 40;
+    int bottom = top + HELP_COUNT * 24 + 30;
+    fill_rect(screen, left, top, right, bottom, 40, 40, 50);
+    rectangle(screen, left, top, right, bottom, 3, false, 255, 220, 0);
+
+    for (int i = 0; i < HELP_COUNT; i++) {
+        if (i == 0) {
+            text(screen, left + 20, top + 18, help_lines[i], 2, 255, 220, 0);
+        } else {
+            text(screen, left + 20, top + 18 + i * 24, help_lines[i], 2, 255, 255, 255);
+        }
+    }
+}
+
 void build_screen() {
     screen.W = canvas.W;
     if (screen.W < SCREEN_MIN_W) {
@@ -239,6 +283,9 @@ void build_screen() {
     }
 
     draw_panel();
+    if (show_help) {
+        draw_help();
+    }
 }
 
 int read_number(const char question[]) {
@@ -851,8 +898,11 @@ void finish_tool(int x, int y) {
 void handle_keys() {
     if (is_key_pressed(256)) {
         dragging = false;
+        show_help = false;
     } else if (dragging) {
         return;
+    } else if (is_key_pressed('H')) {
+        show_help = !show_help;
     } else if (is_key_pressed('L')) {
         open_file();
     } else if (is_key_pressed('S')) {
@@ -917,6 +967,8 @@ void handle_mouse() {
     if (is_mouse_left_pressed()) {
         if (mouse.y >= 0 && mouse.y < PANEL_H) {
             click_panel(mouse.x, mouse.y);
+        } else if (show_help) {
+            show_help = false;
         } else if (inside) {
             start_tool(x, y);
         }
