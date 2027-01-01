@@ -1,3 +1,5 @@
+//BSCS25110 Ayesha Atif
+
 #include "picture.h"
 #include <fstream>
 using namespace std;
@@ -159,7 +161,8 @@ bool save_bmp(Picture& img, const char filename[]) {
         }
     }
 
-    return true;
+    file.close();
+    return !file.fail();
 }
 
 bool file_exists(const char filename[]) {
