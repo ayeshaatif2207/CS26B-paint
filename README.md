@@ -1,8 +1,8 @@
 # CS26B Paint Project
 
-**Name:**
+**Name: Ayesha Atif**
 
-**Roll Number:**
+**Roll Number:BSCS25110**
 
 **Deadline:** 16 December 2026
 
@@ -122,17 +122,36 @@ will lose these marks.
 ## My Project (fill this in)
 
 **How to use my program (controls):**
-
+- Click a tool, colour, brush size or OUTLINE/FILLED in the top panel, then click or drag on the canvas.
+- Tools: pen, eraser, line, rectangle, circle, triangle, arc, shape (3-12 sides), crop, colour picker, text.
+- Right-click the canvas to pick a colour from it.
+- L = open BMP, S = save BMP, N = new canvas, C = clear
+- G = grey, R = red, T = tint with the current colour
+- B = border, F = frame, M = mirror, V = flip vertically, O = rotate 90 degrees
+- K = scale by percent, W = stretch to a width and height
+- Z = undo, Up/Down = scroll a tall picture, H = help, Esc = cancel
+- File names are relative to the folder the program runs in. ".bmp" is added automatically.
 - 
 
 **Features that work:**
-
+- All required functions: stretch, scale, crop, border, frame, mirror, text, shape, rectangle, circle, triangle, arc, line, read_number, tint, grey, red.
+- Opening and saving 24-bit BMP files.
+- Blank canvas of any size from 10 x 10 to 1000 x 1000.
 - 
 
 **Extra features (bonus):**
-
+- Undo (last 10 changes)
+- Live preview while dragging a shape or crop area
+- Flip vertically and rotate 90 degrees
+- Colour picker, filled or outlined shapes, 6 brush sizes
+- Large images are shrunk to fit when opened
+- Confirmation before clearing or replacing a file
+- Built-in help screen
 - 
 
 **Known problems / things that do not work:**
-
+- Text is always drawn in capital letters.
+- Text does not wrap at the edge of the canvas.
+- There is no redo.
+- Pictures cannot be larger than 1000 x 1000.
 - 
