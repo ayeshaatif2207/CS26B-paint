@@ -1,3 +1,4 @@
+//BSCS25110 Ayesha Atif 
 #include "picture.h"
 
 Picture temp;
