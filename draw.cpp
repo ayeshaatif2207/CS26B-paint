@@ -1,3 +1,4 @@
+//BSCS25110 Ayesha Atif 
 #include "picture.h"
 #include <cmath>
 #include <cstdlib>
@@ -209,7 +210,7 @@ void circle(Picture& img, int cx, int cy, int radius, int size, bool filled, int
     }
 
     int inner = radius - size;
-    if (inner < 0) {
+    if (inner <= 0) {
         filled = true;
     }
 
