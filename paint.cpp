@@ -895,17 +895,14 @@ void finish_tool(int x, int y) {
         }
     }
 }
-
 void handle_keys() {
     if (is_key_pressed(256)) {
-            if (is_key_pressed(256)) {
         if (dragging && (tool == PEN || tool == ERASER)) {
             undo();
         }
 
         dragging = false;
         show_help = false;
-        
     } else if (dragging) {
         return;
     } else if (is_key_pressed('H')) {
@@ -942,6 +939,7 @@ void handle_keys() {
         do_rotate();
     }
 }
+
 
 void handle_scroll() {
     if (is_key_down(264)) {
